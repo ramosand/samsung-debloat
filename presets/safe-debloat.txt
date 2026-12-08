@@ -4,10 +4,12 @@
 #   ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --dry-run
 #   ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt
 #
-# Tested on Samsung The Frame 32" (QN32LS03B, Tizen 6.5).
+# Tested on:
+#   - Samsung The Frame 32" (QN32LS03B, Tizen 6.5)
+#   - Samsung Q80T 55" (QN55Q80TAGXZD, Tizen 5.5)
 # All entries below are native Tizen packages (.tpk) that uninstall cleanly via SDB
 # without breaking core TV settings, Art Mode, HDMI, Wi-Fi, or streaming apps.
-# Comment out (#) anything you want to keep before running.
+# Comment out (#) anything you want to keep, or pass --exclude <PKG_ID> to remove-file.
 
 # --- Samsung TV Plus (live ad-supported TV channels) ---
 com.samsung.tv.tvplus
@@ -27,3 +29,6 @@ com.samsung.tv.wakeup-engine-bixby
 
 # --- Background Wellness / Health Daemon ---
 samsunghealth-service-tv
+
+# --- Optional (uncomment if unused on your model) ---
+# com.samsung.tv.google-assistant

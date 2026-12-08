@@ -40,22 +40,29 @@ Usage: $(basename "$0") <command> [arguments]
 
 Commands:
   install-sdb                 Download official standalone SDB binary (macOS / Linux)
+  local-ip                    Show this computer's local LAN IP (for TV Host PC IP)
   check                       Verify SDB installation and show connected devices
   info <TV_IP>                Query TV model, Developer Mode status, and port 26101
   connect <TV_IP>             Connect to Samsung TV over port 26101
   disconnect [TV_IP]          Disconnect from TV and optionally stop SDB server
   list                        List all installed apps on the TV (saves backup in logs/)
-  remove <PKG_ID>             Uninstall a single package by ID (with confirmation)
-  remove-file <FILE> [--dry-run]
+  remove <PKG_ID> [-y|--yes]  Uninstall a single package by ID
+  remove-file <FILE> [options]
                               Uninstall packages listed in FILE (one per line)
+                              Options:
+                                --dry-run            Preview targeted packages only
+                                -y, --yes            Skip interactive confirmation
+                                --exclude <PKG,...>  Skip one or more package IDs (repeatable)
 
 Examples:
   ./scripts/tizen-debloat.sh install-sdb
+  ./scripts/tizen-debloat.sh local-ip
   ./scripts/tizen-debloat.sh info 192.168.1.50
   ./scripts/tizen-debloat.sh connect 192.168.1.50
   ./scripts/tizen-debloat.sh list
   ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --dry-run
-  ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt
+  ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --exclude com.samsung.tv.tvplus,com.samsung.tv.tvPlusDeeplinker
+  ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt -y
 EOF
 }
 
@@ -114,6 +121,25 @@ cmd_install_sdb() {
   "$TOOLS_DIR/data/tools/sdb" version
 }
 
+cmd_local_ip() {
+  local ips=""
+  if command -v ifconfig >/dev/null 2>&1; then
+    ips="$(ifconfig | awk '/inet / && $2 != "127.0.0.1" { print $2 }')"
+  elif command -v hostname >/dev/null 2>&1; then
+    ips="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^$' || true)"
+  fi
+
+  if [[ -z "$ips" ]]; then
+    echo "Could not detect a local LAN IP address."
+    exit 1
+  fi
+
+  echo "Local IPv4 address(es) (use your LAN IP, e.g. 192.168.x.x / 10.x.x.x, as Host PC IP on the TV):"
+  while IFS= read -r ip; do
+    [[ -n "$ip" ]] && echo "  - $ip"
+  done <<< "$ips"
+}
+
 cmd_check() {
   require_sdb
   echo "SDB binary: $SDB_BIN"
@@ -143,12 +169,12 @@ cmd_info() {
 import json, sys
 data = json.loads(sys.stdin.read())
 dev = data.get("device", {})
-print(f"  Name:           {dev.get(\"name\", \"unknown\")}")
-print(f"  Model:          {dev.get(\"modelName\", \"unknown\")} ({dev.get(\"model\", \"\")})")
-print(f"  OS:             {dev.get(\"OS\", \"unknown\")}")
-print(f"  PowerState:     {dev.get(\"PowerState\", \"unknown\")}")
-print(f"  DeveloperMode:  {dev.get(\"developerMode\", \"0\")}")
-print(f"  DeveloperIP:    {dev.get(\"developerIP\", \"not set\")}")
+print("  Name:           " + str(dev.get("name", "unknown")))
+print("  Model:          " + str(dev.get("modelName", "unknown")) + " (" + str(dev.get("model", "")) + ")")
+print("  OS:             " + str(dev.get("OS", "unknown")))
+print("  PowerState:     " + str(dev.get("PowerState", "unknown")))
+print("  DeveloperMode:  " + str(dev.get("developerMode", "0")))
+print("  DeveloperIP:    " + str(dev.get("developerIP", "not set")))
 ' <<< "$json"
   else
     echo "$json"
@@ -230,28 +256,101 @@ uninstall_pkg() {
   fi
 }
 
+trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  s="${s%"${s##*[![:space:]]}"}"
+  printf '%s' "$s"
+}
+
 cmd_remove() {
   require_sdb
-  local pkg_id="${1:-}"
+  local pkg_id=""
+  local assume_yes="false"
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -y|--yes) assume_yes="true" ;;
+      -*)
+        echo "Error: unknown option '$1' for remove."
+        exit 1
+        ;;
+      *)
+        if [[ -z "$pkg_id" ]]; then
+          pkg_id="$1"
+        else
+          echo "Error: unexpected argument '$1'."
+          exit 1
+        fi
+        ;;
+    esac
+    shift
+  done
+
   if [[ -z "$pkg_id" ]]; then
-    echo "Usage: $(basename "$0") remove <PKG_ID>"
+    echo "Usage: $(basename "$0") remove <PKG_ID> [-y|--yes]"
     exit 1
   fi
-  read -r -p "Uninstall '$pkg_id' from TV? [y/N] " ans
-  if [[ "$ans" =~ ^[yYsS]$ ]]; then
-    uninstall_pkg "$pkg_id"
-  else
-    echo "Cancelled."
+
+  if [[ "$assume_yes" != "true" ]]; then
+    read -r -p "Uninstall '$pkg_id' from TV? [y/N] " ans
+    if [[ ! "$ans" =~ ^[yYsS]$ ]]; then
+      echo "Cancelled."
+      return 0
+    fi
   fi
+
+  uninstall_pkg "$pkg_id"
 }
 
 cmd_remove_file() {
   require_sdb
-  local file="${1:-}"
+  local file=""
   local dry_run="false"
-  if [[ "${2:-}" == "--dry-run" ]]; then
-    dry_run="true"
-  fi
+  local assume_yes="false"
+  local excludes=()
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --dry-run) dry_run="true" ;;
+      -y|--yes)  assume_yes="true" ;;
+      --exclude)
+        if [[ $# -lt 2 ]]; then
+          echo "Error: --exclude requires a package ID (or comma-separated list)."
+          exit 1
+        fi
+        shift
+        local IFS=','
+        local item
+        for item in $1; do
+          item="$(trim "$item")"
+          [[ -n "$item" ]] && excludes+=("$item")
+        done
+        ;;
+      --exclude=*)
+        local raw="${1#*=}"
+        local IFS=','
+        local item
+        for item in $raw; do
+          item="$(trim "$item")"
+          [[ -n "$item" ]] && excludes+=("$item")
+        done
+        ;;
+      -*)
+        echo "Error: unknown option '$1' for remove-file."
+        exit 1
+        ;;
+      *)
+        if [[ -z "$file" ]]; then
+          file="$1"
+        else
+          echo "Error: unexpected argument '$1'."
+          exit 1
+        fi
+        ;;
+    esac
+    shift
+  done
 
   if [[ -z "$file" || ! -f "$file" ]]; then
     echo "Error: provide a valid file with one package ID per line."
@@ -259,15 +358,38 @@ cmd_remove_file() {
   fi
 
   local ids=()
+  local skipped=()
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%%#*}"
-    line="$(echo "$line" | xargs)"
+    line="$(trim "$line")"
     [[ -z "$line" ]] && continue
-    ids+=("$line")
+
+    local is_excluded="false"
+    if [[ ${#excludes[@]} -gt 0 ]]; then
+      local ex
+      for ex in "${excludes[@]}"; do
+        if [[ "$line" == "$ex" ]]; then
+          is_excluded="true"
+          break
+        fi
+      done
+    fi
+
+    if [[ "$is_excluded" == "true" ]]; then
+      skipped+=("$line")
+    else
+      ids+=("$line")
+    fi
   done < "$file"
 
+  if [[ ${#skipped[@]} -gt 0 ]]; then
+    echo "Excluded (${#skipped[@]}):"
+    printf '  - %s\n' "${skipped[@]}"
+    echo ""
+  fi
+
   if [[ ${#ids[@]} -eq 0 ]]; then
-    echo "No package IDs found in $file."
+    echo "No package IDs left to uninstall in $file."
     exit 0
   fi
 
@@ -280,10 +402,12 @@ cmd_remove_file() {
     exit 0
   fi
 
-  read -r -p "Proceed with uninstalling these ${#ids[@]} packages? [y/N] " ans
-  if [[ ! "$ans" =~ ^[yYsS]$ ]]; then
-    echo "Cancelled."
-    exit 0
+  if [[ "$assume_yes" != "true" ]]; then
+    read -r -p "Proceed with uninstalling these ${#ids[@]} packages? [y/N] " ans
+    if [[ ! "$ans" =~ ^[yYsS]$ ]]; then
+      echo "Cancelled."
+      exit 0
+    fi
   fi
 
   echo ""
@@ -296,13 +420,14 @@ cmd_remove_file() {
 
 case "${1:-}" in
   install-sdb) cmd_install_sdb ;;
+  local-ip)    cmd_local_ip ;;
   check)       cmd_check ;;
   info)        cmd_info "${2:-}" ;;
   connect)     cmd_connect "${2:-}" ;;
   disconnect)  cmd_disconnect "${2:-}" ;;
   list)        cmd_list ;;
-  remove)      cmd_remove "${2:-}" ;;
-  remove-file) cmd_remove_file "${2:-}" "${3:-}" ;;
+  remove)      shift; cmd_remove "$@" ;;
+  remove-file) shift; cmd_remove_file "$@" ;;
   -h|--help|"") usage ;;
   *)
     echo "Unknown command: $1"

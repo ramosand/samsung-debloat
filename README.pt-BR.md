@@ -4,7 +4,7 @@
 
 Kit prático em **3 camadas** para agilizar Samsung Smart TVs com **Tizen OS**, desativando rastreamento/ACR, bloqueando anúncios na tela inicial via DNS e desinstalando serviços nativos pesados via **SDB (Smart Development Bridge)** — **sem precisar instalar Java nem o Tizen Studio inteiro**.
 
-Testado na **Samsung The Frame 32" (`QN32LS03B`, Tizen 6.5)** e compatível com a maioria das Samsung Smart TVs Tizen (2020–2026).
+Testado na **Samsung The Frame 32" (`QN32LS03B`, Tizen 6.5)** e na **Samsung Q80T 55" (`QN55Q80TAGXZD`, Tizen 5.5)**; compatível com a maioria das Samsung Smart TVs Tizen (2020–2026).
 
 ---
 
@@ -61,7 +61,7 @@ cd samsung-debloat
 > **Macs Apple Silicon (M1/M2/M3/M4):** o binário oficial do `sdb` é `x86_64`. O instalador detecta automaticamente se o **Rosetta 2** está instalado e oferece a instalação caso necessário.
 
 ### 2. Ativar o Modo Desenvolvedor na TV
-1. Descubra o IP local do seu computador (ex: `192.168.15.15`).
+1. Descubra o IP local do seu computador (você pode rodar `./scripts/tizen-debloat.sh local-ip`, ex: `192.168.15.15`).
 2. Na TV, abra a tela **Apps**.
 3. Digite **`1 2 3 4 5`** no controle remoto (em controles minimalistas, aperte `123` para abrir o teclado numérico).
 4. Ative **Developer Mode** para **ON**.
@@ -83,8 +83,11 @@ cd samsung-debloat
 # 4. Simular a remoção do preset seguro (dry run)
 ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --dry-run
 
-# 5. Remover os serviços do preset seguro (com confirmação)
+# 5. Remover os serviços do preset seguro (com confirmação; use -y para pular o prompt)
 ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt
+
+# 5b. Exemplo: manter o Samsung TV Plus sem editar o preset
+./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --exclude com.samsung.tv.tvplus,com.samsung.tv.tvPlusDeeplinker
 
 # 6. Desconectar e encerrar o servidor local do SDB
 ./scripts/tizen-debloat.sh disconnect
