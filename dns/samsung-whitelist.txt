@@ -1,0 +1,23 @@
+# Samsung Smart TV (Tizen) — Whitelist Segura (NÃO bloquear)
+# Libere estes domínios caso alguma lista agressiva quebre login, App Store ou updates.
+
+# Autenticação Samsung Account
+auth.samsungosp.com
+account.samsung.com
+api.samsungosp.com
+
+# Atualizações de firmware / sistema
+otnprd10.samsungcloudsolution.net
+otnprd11.samsungcloudsolution.net
+otn.samsungcloudcdn.com
+
+# Loja de aplicativos (Apps / Smart Hub essencial)
+apps.samsung.com
+cdn.samsungcloudsolution.com
+d179kwmlpc4o47.cloudfront.net
+d2tnx644ijgq6i.cloudfront.net
+d3mjsomixevyw7.cloudfront.net
+
+# Checagem de conectividade da TV (evita aviso falso de "Sem internet")
+time.samsungcloudsolution.com
+www.samsung.com

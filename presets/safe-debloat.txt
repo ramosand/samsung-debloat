@@ -1,0 +1,29 @@
+# Samsung Smart TV (Tizen) — Safe Native Debloat Preset
+#
+# Usage:
+#   ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt --dry-run
+#   ./scripts/tizen-debloat.sh remove-file presets/safe-debloat.txt
+#
+# Tested on Samsung The Frame 32" (QN32LS03B, Tizen 6.5).
+# All entries below are native Tizen packages (.tpk) that uninstall cleanly via SDB
+# without breaking core TV settings, Art Mode, HDMI, Wi-Fi, or streaming apps.
+# Comment out (#) anything you want to keep before running.
+
+# --- Samsung TV Plus (live ad-supported TV channels) ---
+com.samsung.tv.tvplus
+com.samsung.tv.tvPlusDeeplinker
+
+# --- Samsung Gaming Hub ---
+com.samsung.tv.gaminghub
+
+# --- Built-in Advertising Services ---
+com.samsung.tv.targeted-ad-service
+com.samsung.tv.adplayer
+
+# --- Voice Assistants & Always-Listening Wake-Up Engines ---
+com.samsung.tv.alexa-client
+com.samsung.tv.wakeup-engine-alexa
+com.samsung.tv.wakeup-engine-bixby
+
+# --- Background Wellness / Health Daemon ---
+samsunghealth-service-tv

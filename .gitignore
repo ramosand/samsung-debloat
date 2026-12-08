@@ -1,0 +1,12 @@
+# Local logs and TV snapshots (contain device-specific app lists)
+logs/
+*.log
+
+# Downloaded proprietary Tizen SDB binaries (fetched via `./scripts/tizen-debloat.sh install-sdb`)
+tools/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp

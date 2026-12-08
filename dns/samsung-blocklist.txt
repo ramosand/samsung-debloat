@@ -1,0 +1,47 @@
+# Samsung Smart TV (Tizen) — Blocklist de Anúncios, Telemetria e ACR
+# Compatível com NextDNS (Denylist), AdGuard Home, Pi-hole e roteadores.
+#
+# Para Pi-hole / AdGuard Home, recomenda-se também assinar a lista mantida pela comunidade:
+# https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.samsung.txt
+
+# --- Anúncios na interface (Smart Hub Ads) ---
+samsungads.com
+config.samsungads.com
+events.samsungads.com
+ads.samsung.com
+samsungadhub.com
+samsungtvads.com
+ad.samsungadhub.com
+gpm.samsungqbe.com
+osb-apps.samsungqbe.com
+osb-v2.samsungqbe.com
+
+# --- ACR (Automatic Content Recognition — rastreia o que aparece na tela) ---
+samsungacr.com
+acr0.samsungcloudsolution.com
+acr-samsung.cloud.tv
+acr-us-prd.samsungcloud.tv
+acr-eu-prd.samsungcloud.tv
+acr-sa-prd.samsungcloud.tv
+
+# --- Telemetria, métricas e logs ---
+log-ingestion.samsungacr.com
+log-ingestion-eu.samsungacr.com
+lcprd1.samsungcloudsolution.net
+log-config.samsungacr.com
+notice.samsungcloudsolution.com
+noticecdn.samsungcloudsolution.com
+noticefile.samsungcloudsolution.com
+smetrics.samsung.com
+nmetrics.samsung.com
+analytics-api.samsunghealthcn.com
+samsunglogging.com
+
+# --- Recomendações e banners pesados do Smart Hub ---
+osb-krsvc.samsungcloudsolution.com
+osb-ussvc.samsungcloudsolution.com
+osb-eusvc.samsungcloudsolution.com
+osb-sasvc.samsungcloudsolution.com
+promo.samsungcloudsolution.com
+musicid.samsungcloudsolution.com
+game.internetat.tv
